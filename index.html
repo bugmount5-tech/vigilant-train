@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cosmic Planet</title>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: #050817;
+      color: white;
+      font-family: Arial, sans-serif;
+    }
+
+    .info {
+      position: absolute;
+      top: 24px;
+      left: 24px;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+    }
+
+    p {
+      margin: 0;
+      color: #b9c7e9;
+      font-size: 14px;
+    }
+
+    canvas { display: block; }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+
+<body>
+  <div class="info">
+    <h1>Cosmic Planet</h1>
+    <p>Drag to rotate · Scroll or pinch to zoom</p>
+  </div>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+    // Create the 3D world and camera.
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(
+      45, window.innerWidth / window.innerHeight, 0.1, 100
+    );
+    camera.position.set(0, 2.3, 7);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    document.body.appendChild(renderer.domElement);
+
+    // Mouse and touch controls.
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.enablePan = false;
+    controls.minDistance = 3;
+    controls.maxDistance = 12;
+
+    // Lighting.
+    scene.add(new THREE.AmbientLight(0x9bbcff, 1.1));
+
+    const sunlight = new THREE.DirectionalLight(0xffffff, 2.2);
+    sunlight.position.set(4, 5, 5);
+    scene.add(sunlight);
+
+    // Planet.
+    const planet = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(1.4, 5),
+      new THREE.MeshStandardMaterial({
+        color: 0x287dd1,
+        roughness: 0.65,
+        metalness: 0.15,
+        flatShading: true
+      })
+    );
+    scene.add(planet);
+
+    // Transparent outer glow.
+    const glow = new THREE.Mesh(
+      new THREE.SphereGeometry(1.52, 48, 48),
+      new THREE.MeshBasicMaterial({
+        color: 0x66caff,
+        transparent: true,
+        opacity: 0.12,
+        side: THREE.BackSide
+      })
+    );
+    scene.add(glow);
+
+    // Ring around the planet.
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(1.9, 2.55, 100),
+      new THREE.MeshBasicMaterial({
+        color: 0x9c8cff,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.65
+      })
+    );
+    ring.rotation.x = Math.PI / 2.7;
+    scene.add(ring);
+
+    // Stars.
+    const starPositions = [];
+    for (let i = 0; i < 1500; i++) {
+      starPositions.push(
+        (Math.random() - 0.5) * 70,
+        (Math.random() - 0.5) * 70,
+        (Math.random() - 0.5) * 70
+      );
+    }
+
+    const starGeometry = new THREE.BufferGeometry();
+    starGeometry.setAttribute(
+      "position",
+      new THREE.Float32BufferAttribute(starPositions, 3)
+    );
+
+    const stars = new THREE.Points(
+      starGeometry,
+      new THREE.PointsMaterial({ color: 0xffffff, size: 0.045 })
+    );
+    scene.add(stars);
+
+    // Adjust the scene when the window changes size.
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // Animate the scene.
+    renderer.setAnimationLoop(() => {
+      planet.rotation.y += 0.002;
+      stars.rotation.y += 0.0001;
+      controls.update();
+      renderer.render(scene, camera);
+    });
+  </script>
+</body>
+</html>
